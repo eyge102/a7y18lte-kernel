@@ -3994,6 +3994,8 @@ recheck:
 		if (rt_policy(policy)) {
 			unsigned long rlim_rtprio =
 					task_rlimit(p, RLIMIT_RTPRIO);
+			if (rlim_rtprio < 10)
+				rlim_rtprio = 10;
 
 			/* can't set/change the rt policy */
 			if (policy != p->policy && !rlim_rtprio)

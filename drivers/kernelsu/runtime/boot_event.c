@@ -8,6 +8,7 @@
 
 #include "policy/allowlist.h"
 #include "klog.h" // IWYU pragma: keep
+#include "manager/manager_identity.h"
 #include "runtime/ksud_boot.h"
 #include "runtime/ksud.h"
 #include "manager/manager_observer.h"
@@ -108,6 +109,6 @@ void on_boot_completed(void)
 {
     ksu_boot_completed = true;
     pr_info("on_boot_completed!\n");
-    track_throne(true);
+    track_throne(!ksu_is_manager_appid_valid() ? false : true);
     ksu_avc_spoof_late_init();
 }

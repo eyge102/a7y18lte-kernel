@@ -109,13 +109,10 @@ static bool maybe_manager_apk_dir(const char *path)
 #ifdef KSU_MANAGER_PACKAGE
 	_Static_assert(sizeof(KSU_MANAGER_PACKAGE) < KSU_MAX_PACKAGE_NAME, "KSU_MANAGER_PACKAGE too long!");
 	char pkg[KSU_MAX_PACKAGE_NAME];
-	if (get_pkg_from_apk_dir_path(pkg, path) < 0) {
-		pr_err("Failed to get package name from apk dir path: %s\n", path);
-		return false;
+	if (get_pkg_from_apk_dir_path(pkg, path) == 0) {
+		return strncmp(pkg, KSU_MANAGER_PACKAGE, sizeof(KSU_MANAGER_PACKAGE)) == 0;
 	}
-
-	// pkg is `<real package>`
-	return strncmp(pkg, KSU_MANAGER_PACKAGE, sizeof(KSU_MANAGER_PACKAGE)) == 0;
+	return strstr(path, KSU_MANAGER_PACKAGE) != NULL;
 #else
 	return true;
 #endif
@@ -375,8 +372,13 @@ void track_throne(bool prune_only)
 #endif
 	} else {
 		if (!ksu_is_manager_appid_valid()) {
+			pr_info("Setting manager appid from packages.list: %d\n", manager_package_uid);
+			ksu_set_manager_appid(manager_package_uid);
+#ifdef KSU_MANAGER_PACKAGE
+			strscpy(manager_pkg, KSU_MANAGER_PACKAGE, sizeof(manager_pkg));
+#endif
 			need_rescan = true;
-		} else if (unlikely(np->uid != ksu_get_manager_appid())) {
+		} else if (unlikely(manager_package_uid != ksu_get_manager_appid())) {
 			// this should not happen in normal android system
 			pr_info("manager uid changed, invalidate it!\n");
 			cached_manager_apk_path[0] = 0;
@@ -407,7 +409,7 @@ void track_throne(bool prune_only)
 #else
 		pr_info("Searching manager...\n");
 #endif
-		search_manager("/data/app", 2, &uid_list);
+		search_manager("/data/app", 4, &uid_list);
 		pr_info("Search manager finished\n");
 	}
 

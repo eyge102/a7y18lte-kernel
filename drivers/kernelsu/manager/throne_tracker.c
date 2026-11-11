@@ -15,6 +15,7 @@
 #include "klog.h" // IWYU pragma: keep
 #include "manager/manager_identity.h"
 #include "manager/throne_tracker.h"
+#include "compat/kernel_compat.h"
 
 static DEFINE_MUTEX(throne_tracker_mutex);
 

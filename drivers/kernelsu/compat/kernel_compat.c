@@ -15,6 +15,9 @@ struct file *ksu_filp_open_compat(const char *filename, int flags, umode_t mode)
 	return filp_open(filename, flags, mode);
 }
 
+#undef kernel_read
+#undef kernel_write
+
 ssize_t ksu_kernel_read_compat(struct file *p, void *buf, size_t count,
 			       loff_t *pos)
 {

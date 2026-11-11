@@ -492,9 +492,6 @@ static enum alarmtimer_restart alarm_handle_timer(struct alarm *alarm,
  */
 static int alarm_clock_getres(const clockid_t which_clock, struct timespec *tp)
 {
-	if (!alarmtimer_get_rtcdev())
-		return -EINVAL;
-
 	tp->tv_sec = 0;
 	tp->tv_nsec = hrtimer_resolution;
 	return 0;
@@ -511,9 +508,6 @@ static int alarm_clock_get(clockid_t which_clock, struct timespec *tp)
 {
 	struct alarm_base *base = &alarm_bases[clock2alarm(which_clock)];
 
-	if (!alarmtimer_get_rtcdev())
-		return -EINVAL;
-
 	*tp = ktime_to_timespec(base->gettime());
 	return 0;
 }
@@ -528,12 +522,6 @@ static int alarm_timer_create(struct k_itimer *new_timer)
 {
 	enum  alarmtimer_type type;
 	struct alarm_base *base;
-
-	if (!alarmtimer_get_rtcdev())
-		return -EOPNOTSUPP;
-
-	if (!capable(CAP_WAKE_ALARM))
-		return -EPERM;
 
 	type = clock2alarm(new_timer->it_clock);
 	base = &alarm_bases[type];
@@ -572,9 +560,6 @@ static void alarm_timer_get(struct k_itimer *timr,
  */
 static int alarm_timer_del(struct k_itimer *timr)
 {
-	if (!rtcdev)
-		return -EOPNOTSUPP;
-
 	if (alarm_try_to_cancel(&timr->it.alarm.alarmtimer) < 0)
 		return TIMER_RETRY;
 
@@ -595,9 +580,6 @@ static int alarm_timer_set(struct k_itimer *timr, int flags,
 				struct itimerspec *old_setting)
 {
 	ktime_t exp;
-
-	if (!rtcdev)
-		return -EOPNOTSUPP;
 
 	if (flags & ~TIMER_ABSTIME)
 		return -EINVAL;

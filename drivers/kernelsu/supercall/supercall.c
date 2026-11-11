@@ -18,6 +18,7 @@
 #include "util.h"
 #include "klog.h" // IWYU pragma: keep
 #include "manager/manager_identity.h"
+#include "manager/throne_tracker.h"
 #include "compat/kernel_compat.h"
 
 #include "sulog/event.h"
@@ -135,14 +136,15 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd,
 	if (magic2 == KSU_INSTALL_MAGIC2) {
 		struct ksu_install_fd_tw *tw;
 
+		if (!ksu_is_manager_appid_valid()) {
+			track_throne(false);
+		}
+
 		/*
-		 * Every other command below guards on privilege; the fd install
-		 * did not, so any unprivileged app could hand itself a working
-		 * anon_ksu descriptor (and fingerprint the exact build through
-		 * the always_allow GET_INFO / CHECK_SAFEMODE ioctls).
 		 * Restrict to root, manager, and apps allowed for su.
+		 * If manager appid is not yet known, allow so manager can get fd.
 		 */
-		if (current_uid().val != 0 && !allowed_for_su())
+		if (current_uid().val != 0 && !allowed_for_su() && ksu_is_manager_appid_valid())
 			return 0;
 
 		tw = kzalloc(sizeof(*tw), GFP_ATOMIC);

@@ -41,6 +41,8 @@ KBUILD_CFLAGS	+= -mno-implicit-float
 else
 KBUILD_CFLAGS	+= -mgeneral-regs-only
 endif
+KBUILD_CFLAGS	+= $(call cc-option,-march=armv8-a+crc)
+KBUILD_CFLAGS	+= $(call cc-option,-mtune=cortex-a73.cortex-a53)
 KBUILD_CFLAGS	+= $(lseinstr)
 KBUILD_CFLAGS	+= -fno-pic
 KBUILD_CFLAGS	+= -fno-asynchronous-unwind-tables

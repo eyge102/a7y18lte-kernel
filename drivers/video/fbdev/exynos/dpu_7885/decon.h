@@ -899,6 +899,7 @@ void DPU_EVENT_LOG_INSTANT_OFF(struct v4l2_subdev *sd);
 int decon_create_debugfs(struct decon_device *decon);
 void decon_destroy_debugfs(struct decon_device *decon);
 #else /*!*/
+#define ACQUIRE_FENCE_LEN 40
 #define DPU_EVENT_START(...) do { } while(0)
 #define DPU_EVENT_LOG(...) do { } while(0)
 #define DPU_EVENT_LOG_WINCON(...) do { } while(0)
@@ -907,8 +908,8 @@ void decon_destroy_debugfs(struct decon_device *decon);
 #define DPU_EVENT_SHOW(...) do { } while(0)
 #define DPU_EVENT_LOG_WIN_CONFIG(...) do { } while(0)
 #define DPU_EVENT_LOG_INSTANT_OFF(...) do { } while (0)
-#define decon_create_debugfs(...) do { } while(0)
-#define decon_destroy_debugfs(..) do { } while(0)
+#define decon_create_debugfs(...) (0)
+#define decon_destroy_debugfs(...) do { } while(0)
 #endif
 
 #if defined(CONFIG_DPU_20)

@@ -135,8 +135,8 @@ $(info -- KernelSU-Next Git repo detected at: $(GIT_ROOT))
 endif
 endif
 
-KSU_VERSION_OVERRIDE ?= 33327
-KSU_VERSION_TAG_OVERRIDE ?= v3.4.0-legacy
+KSU_VERSION_OVERRIDE ?= 33355
+KSU_VERSION_TAG_OVERRIDE ?= v3.4.2
 
 # Calculate version if git version is available
 ifdef KSU_GIT_VERSION_VALID

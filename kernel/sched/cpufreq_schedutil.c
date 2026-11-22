@@ -365,6 +365,9 @@ static ssize_t freqvar_boost_show(struct gov_attr_set *attr_set, char *buf)
 	struct freqvar_boost_table *pos = data->table;
 	int ret = 0;
 
+	if (!pos)
+		return 0;
+
 	for (; pos->frequency != CPUFREQ_TABLE_END; pos++)
 		ret += sprintf(buf + ret, "%8d ratio:%3d \n", pos->frequency,
 					pos->boost / SCHEDTUNE_LOAD_BOOST_UTIT);

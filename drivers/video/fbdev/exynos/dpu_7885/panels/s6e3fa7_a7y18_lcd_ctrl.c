@@ -523,7 +523,7 @@ static int dsim_panel_set_brightness(struct lcd_info *lcd, int force)
 		goto exit;
 	}
 #endif
-	lcd->brightness = lcd->bd->props.brightness;
+	lcd->brightness = clamp_t(int, lcd->bd->props.brightness, 0, EXTEND_BRIGHTNESS);
 
 	lcd->bl = get_backlight_level_from_brightness(lcd->brightness);
 

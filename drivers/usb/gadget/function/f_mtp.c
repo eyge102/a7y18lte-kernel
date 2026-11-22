@@ -360,6 +360,25 @@ struct mtp_instance {
 /* temporary variable used between mtp_open() and mtp_gadget_bind() */
 static struct mtp_dev *_mtp_dev;
 
+#ifdef CONFIG_USB_ANDROID_SAMSUNG_COMPOSITE
+static int mtp_set_config_desc(int conf_num)
+{
+	switch (conf_num) {
+	case 0:
+		mtp_interface_desc.bInterfaceClass = USB_CLASS_VENDOR_SPEC;
+		mtp_interface_desc.bInterfaceSubClass = USB_SUBCLASS_VENDOR_SPEC;
+		mtp_interface_desc.bInterfaceProtocol = 0x0;
+		break;
+	case 1:
+		mtp_interface_desc.bInterfaceClass = USB_CLASS_STILL_IMAGE;
+		mtp_interface_desc.bInterfaceSubClass = 0x01;
+		mtp_interface_desc.bInterfaceProtocol = 0x01;
+		break;
+	}
+	return 1;
+}
+#endif
+
 static inline struct mtp_dev *func_to_mtp(struct usb_function *f)
 {
 #if IS_ENABLED(CONFIG_USB_CONFIGFS_UEVENT)
@@ -1231,6 +1250,7 @@ mtp_function_bind(struct usb_configuration *c, struct usb_function *f)
 	if (id < 0)
 		return id;
 	mtp_interface_desc.bInterfaceNumber = id;
+	ptp_interface_desc.bInterfaceNumber = id;
 
 	if (mtp_string_defs[INTERFACE_STRING_INDEX].id == 0) {
 		ret = usb_string_id(c->cdev);
@@ -1238,6 +1258,7 @@ mtp_function_bind(struct usb_configuration *c, struct usb_function *f)
 			return ret;
 		mtp_string_defs[INTERFACE_STRING_INDEX].id = ret;
 		mtp_interface_desc.iInterface = ret;
+		ptp_interface_desc.iInterface = ret;
 	}
 
 	fi_mtp = container_of(f->fi, struct mtp_instance, func_inst);
@@ -1295,11 +1316,15 @@ mtp_function_unbind(struct usb_configuration *c, struct usb_function *f)
 	mtp_string_defs[INTERFACE_STRING_INDEX].id = 0;
 	while ((req = mtp_req_get(dev, &dev->tx_idle)))
 		mtp_request_free(req, dev->ep_in);
-	for (i = 0; i < RX_REQ_MAX; i++)
+	for (i = 0; i < RX_REQ_MAX; i++) {
 		mtp_request_free(dev->rx_req[i], dev->ep_out);
+		dev->rx_req[i] = NULL;
+	}
 	while ((req = mtp_req_get(dev, &dev->intr_idle)))
 		mtp_request_free(req, dev->ep_intr);
 	dev->state = STATE_OFFLINE;
+	wake_up(&dev->read_wq);
+	wake_up(&dev->write_wq);
 	kfree(f->os_desc_table);
 	f->os_desc_n = 0;
 }
@@ -1575,6 +1600,9 @@ struct usb_function *function_alloc_mtp_ptp(struct usb_function_instance *fi,
 		function->fs_descriptors = fs_mtp_descs;
 		function->hs_descriptors = hs_mtp_descs;
 		function->ss_descriptors = ss_mtp_descs;
+#ifdef CONFIG_USB_ANDROID_SAMSUNG_COMPOSITE
+		function->set_config_desc = mtp_set_config_desc;
+#endif
 	} else {
 		function = &dev->function_ptp;
 		function->name = DRIVER_NAME_PTP;

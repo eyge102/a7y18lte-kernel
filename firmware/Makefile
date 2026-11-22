@@ -311,4 +311,6 @@ targets := $(fw-shipped-) $(patsubst $(obj)/%,%, \
 # final vmlinux link will fail.
 obj- := dummy
 
+asflags-y += -Wa,-I$(srctree)
+
 hostprogs-y := ihex2fw

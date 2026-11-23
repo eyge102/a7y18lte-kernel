@@ -20,6 +20,7 @@
 #include <linux/interrupt.h>
 #include <linux/i2c.h>
 #include <linux/delay.h>
+#include <linux/jiffies.h>
 #include <linux/slab.h>
 
 #include <asm/unaligned.h>
@@ -348,6 +349,28 @@ err_get_info:
         (n & SPECIAL_MESSAGE_MASK) : -EINVAL)
 #define SPECIAL_START_MASK          (0x80)
 #define SPECIAL_SUCCESS_MASK        (0x0F)
+#ifdef USE_SPONGE_LIB
+static void ist40xx_report_aot_wakeup(struct ist40xx_data *data, const char *label)
+{
+	static unsigned long last_aot_wakeup;
+	static bool has_aot_wakeup;
+	unsigned long now = jiffies;
+
+	if (has_aot_wakeup && time_before(now, last_aot_wakeup + msecs_to_jiffies(300))) {
+		input_info(true, &data->client->dev, "%s suppressed (debounce)\n", label);
+		return;
+	}
+	last_aot_wakeup = now;
+	has_aot_wakeup = true;
+
+	input_info(true, &data->client->dev, "%s\n", label);
+	input_report_key(data->input_dev, KEY_WAKEUP, true);
+	input_sync(data->input_dev);
+	input_report_key(data->input_dev, KEY_WAKEUP, false);
+	input_sync(data->input_dev);
+}
+#endif
+
 void ist40xx_special_cmd(struct ist40xx_data *data, int cmd)
 {
 #ifdef USE_SPONGE_LIB
@@ -382,12 +405,7 @@ void ist40xx_special_cmd(struct ist40xx_data *data, int cmd)
 			case GESTURE_TAP:
 				if (g_msg.b.gid == GESTURE_TAP_DOUBLE) {
 					if (data->aot) {
-						input_info(true, &data->client->dev,
-							   "Double Tap Trigger~ (AOT wakeup)\n");
-						input_report_key(data->input_dev, KEY_WAKEUP, true);
-						input_sync(data->input_dev);
-						input_report_key(data->input_dev, KEY_WAKEUP, false);
-						input_sync(data->input_dev);
+						ist40xx_report_aot_wakeup(data, "Double Tap Trigger~ (AOT wakeup)");
 					} else {
 						data->scrub_id = SPONGE_EVENT_TYPE_AOD_DOUBLETAB;
 						data->scrub_x = (g_msg.b.gdata[0] << 4) |
@@ -407,11 +425,7 @@ void ist40xx_special_cmd(struct ist40xx_data *data, int cmd)
 						input_sync(data->input_dev);
 					}
 				} else if (g_msg.b.gid == GESTURE_TAP_DOUBLE_WAKEUP) {
-					input_info(true, &data->client->dev, "AOT Double Tap Trigger~\n");
-					input_report_key(data->input_dev, KEY_WAKEUP, true);
-					input_sync(data->input_dev);
-					input_report_key(data->input_dev, KEY_WAKEUP, false);
-					input_sync(data->input_dev);
+					ist40xx_report_aot_wakeup(data, "AOT Double Tap Trigger~");
 				}
 				break;
 			case GESTURE_PRESSURE:

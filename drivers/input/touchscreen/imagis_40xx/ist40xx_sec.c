@@ -569,17 +569,32 @@ out:
 static int ist40xx_update_lpm_sponge(struct ist40xx_data *data, const char *caller)
 {
 	int ret;
+	u16 ctrl;
+	u16 rect[4];
 
 	if (data->status.sys_mode == STATE_POWER_OFF)
 		return 0;
 
+	ctrl = ist40xx_get_sponge_ctrl(data);
+	ist40xx_get_sponge_rect(data, rect);
+
 	mutex_lock(&data->aod_lock);
 	ret = ist40xx_write_sponge_reg(data, IST40XX_SPONGE_CTRL,
-				&data->lpm_mode, 1);
+				&ctrl, 1);
 	if (ret) {
 		input_err(true, &data->client->dev,
 				"%s(), fail to write sponge reg.\n", caller);
 		goto out;
+	}
+
+	if (ctrl & (IST40XX_GETURE_CTRL_AOD | IST40XX_GETURE_CTRL_AOT)) {
+		ret = ist40xx_write_sponge_reg(data, IST40XX_SPONGE_RECT,
+					rect, 4);
+		if (ret) {
+			input_err(true, &data->client->dev,
+					"%s(), fail to write rect reg.\n", caller);
+			goto out;
+		}
 	}
 
 	ret = ist40xx_write_cmd(data, IST40XX_HIB_CMD,
@@ -882,13 +897,17 @@ static void set_aod_rect(void *dev_data)
 
 	sec->cmd_state = SEC_CMD_STATUS_OK;
 
+#ifdef USE_SPONGE_LIB
+	for (i = 0; i < 4; i++)
+		data->rect_data[i] = sec->cmd_param[i];
+#endif
+
 	if (data->aod && (data->status.sys_mode == STATE_LPM)) {
 		ist40xx_disable_irq(data);
 		ist40xx_intr_wait(data, 30);
 		mutex_lock(&data->aod_lock);
 #ifdef USE_SPONGE_LIB
-		for (i = 0; i < 4; i++)
-			rect_data[i] = sec->cmd_param[i];
+		ist40xx_get_sponge_rect(data, rect_data);
 
 		ret = ist40xx_write_sponge_reg(data, IST40XX_SPONGE_RECT, rect_data, 4);
 		if (ret) {
@@ -897,9 +916,6 @@ static void set_aod_rect(void *dev_data)
 					"%s(), fail to write rect(idx)\n", __func__);
 			goto err_rect;
 		}
-
-		for (i = 0; i < 4; i++)
-			data->rect_data[i] = rect_data[i];
 #else
 		data->g_reg.b.w = sec->cmd_param[0];
 		data->g_reg.b.h = sec->cmd_param[1];

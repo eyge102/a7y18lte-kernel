@@ -840,6 +840,8 @@ int ist40xx_write_sponge_reg(struct ist40xx_data *data, u16 idx, u16 *buf16,
 			int len);
 int ist40xx_read_sponge_reg(struct ist40xx_data *data, u16 idx, u16 *buf16,
 			int len);
+u16 ist40xx_get_sponge_ctrl(struct ist40xx_data *data);
+void ist40xx_get_sponge_rect(struct ist40xx_data *data, u16 rect[4]);
 #endif
 
 int ist40xx_cmd_gesture(struct ist40xx_data *data, u16 value);

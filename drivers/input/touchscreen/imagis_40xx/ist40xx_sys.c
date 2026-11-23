@@ -185,9 +185,12 @@ int ist40xx_cmd_gesture(struct ist40xx_data *data, u16 value)
 		if (value == IST40XX_ENABLE) {
 #ifdef USE_SPONGE_LIB
 			input_info(true, &data->client->dev,
-				   "%s, spay : %d, aod : %d\n", __func__,
+				   "%s, spay : %d, aod : %d, stap : %d, aot : %d (0x%02x)\n", __func__,
 				   (data->lpm_mode & IST40XX_GETURE_CTRL_SPAY) ? 1 : 0,
-				   (data->lpm_mode & IST40XX_GETURE_CTRL_AOD) ? 1 : 0);
+				   (data->lpm_mode & IST40XX_GETURE_CTRL_AOD) ? 1 : 0,
+				   (data->lpm_mode & IST40XX_GETURE_CTRL_STAP) ? 1 : 0,
+				   (data->lpm_mode & IST40XX_GETURE_CTRL_AOT) ? 1 : 0,
+				   data->lpm_mode);
 #else
 			input_info(true, &data->client->dev,
 				   "%s, spay : %d, aod : %d\n", __func__,

@@ -893,6 +893,12 @@ static __init void set_boot_qos(struct exynos_cpufreq_domain *domain,
 	if (!of_property_read_u32(dn, "pm_qos-booting", &val))
 		boot_qos = min(boot_qos, val);
 
+	/* OnyxKernel OC: keep 40s boot lock at safe stock clocks to prevent bootloop on weaker bins */
+	if (domain->id == 0 && boot_qos > 1690000)
+		boot_qos = 1690000;
+	else if (domain->id == 1 && boot_qos > 2184000)
+		boot_qos = 2184000;
+
 	pm_qos_update_request_timeout(&domain->min_qos_req,
 			boot_qos, 40 * USEC_PER_SEC);
 	pm_qos_update_request_timeout(&domain->max_qos_req,
@@ -1021,9 +1027,12 @@ static int init_constraint_table_dt(struct exynos_cpufreq_domain *domain,
 				dm->c.freq_table[index].constraint_freq
 					= table[c_index].constraint_freq;
 
-			if (freq >= table[c_index].master_freq)
+			if (freq >= table[c_index].master_freq) {
+				if (c_index == 0 && freq > table[0].master_freq)
+					dm->c.freq_table[index].constraint_freq
+						= table[0].constraint_freq;
 				break;
-
+			}
 		}
 	}
 
@@ -1084,7 +1093,14 @@ static int init_dm(struct exynos_cpufreq_domain *domain,
 	return register_exynos_dm_freq_scaler(domain->dm_type, dm_scaler);
 }
 
-static unsigned long arg_cpu_max_c1 = 1690000;
+#ifndef ONYX_CPU_MAX_LIT
+#define ONYX_CPU_MAX_LIT 1690000
+#endif
+#ifndef ONYX_CPU_MAX_BIG
+#define ONYX_CPU_MAX_BIG 2184000
+#endif
+
+static unsigned long arg_cpu_max_c1 = ONYX_CPU_MAX_LIT;
 
 static int __init cpufreq_read_cpu_max_c1(char *cpu_max_c1)
 {
@@ -1101,7 +1117,7 @@ static int __init cpufreq_read_cpu_max_c1(char *cpu_max_c1)
 }
 __setup("cpu_max_c1=", cpufreq_read_cpu_max_c1);
 
-unsigned long arg_cpu_max_c2 = 2184000;
+unsigned long arg_cpu_max_c2 = ONYX_CPU_MAX_BIG;
 
 static __init int cpufreq_read_cpu_max_c2(char *cpu_max_c2)
 {

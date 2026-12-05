@@ -314,6 +314,35 @@ static void fvmap_copy_from_sram(void __iomem *map_base, void __iomem *sram_base
 			cal_dfs_set_volt_margin(i | ACPM_VCLK_TYPE, margin);
 
 		for (j = 0; j < fvmap_header[i].num_of_lv; j++) {
+#if defined(ONYX_OC_VOLT_BOOST) && (ONYX_OC_VOLT_BOOST > 0)
+			unsigned int rate = old->table[j].rate;
+			unsigned int volt = old->table[j].volt;
+			unsigned int bump = 0;
+			unsigned int vmax = 0;
+
+			if (vclk->margin_id == MARGIN_BIG) {
+				vmax = 1287500;
+				if (rate >= 2496000)
+					bump = 37500;
+				else if (rate >= 2392000)
+					bump = 25000;
+				else if (rate >= 2288000)
+					bump = 12500;
+			} else if (vclk->margin_id == MARGIN_LIT) {
+				vmax = (ONYX_OC_VOLT_BOOST >= 2) ? 1262500 : 1250000;
+				if (rate >= 2002000)
+					bump = 37500;
+				else if (rate >= 1898000)
+					bump = 25000;
+				else if (rate >= 1794000)
+					bump = 12500;
+			}
+
+			if (bump && volt < vmax) {
+				volt = min(volt + bump, vmax);
+				old->table[j].volt = volt;
+			}
+#endif
 			new->table[j].rate = old->table[j].rate;
 			new->table[j].volt = old->table[j].volt;
 			pr_info("  lv : [%7d], volt = %d uV (%d %%) \n",

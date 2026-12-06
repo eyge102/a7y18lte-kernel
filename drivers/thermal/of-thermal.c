@@ -578,6 +578,12 @@ thermal_zone_of_sensor_register(struct device *dev, int sensor_id, void *data,
 			for (i = 0; i < function->num_of_range && instance != NULL; ++i) {
 				temperature = function->range_list[i].lower_bound_temperature;
 				freq = function->range_list[i].max_frequency;
+#if (defined(ONYX_CPU_MAX_BIG) && (ONYX_CPU_MAX_BIG > 2184000)) || (defined(ONYX_CPU_MAX_LIT) && (ONYX_CPU_MAX_LIT > 1690000))
+				/* OnyxKernel OC: move ECT 20C trip0 cap to 71C so OC runs freely below 71C,
+				 * steps gently to stock 2184/1690 MHz at 71-75C, then full stock TMU at 76C+. */
+				if (i == 0 && temperature < 71 && (zone == BIG || zone == LITTLE || zone == G3D))
+					temperature = 71;
+#endif
 
 				switch (zone) {
 #if !defined(CONFIG_SOC_EXYNOS7883)

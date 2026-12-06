@@ -323,19 +323,19 @@ static void fvmap_copy_from_sram(void __iomem *map_base, void __iomem *sram_base
 			if (vclk->margin_id == MARGIN_BIG) {
 				vmax = 1287500;
 				if (rate >= 2496000)
-					bump = 37500;
+					bump = (ONYX_OC_VOLT_BOOST >= 2) ? 87500 : 37500;
 				else if (rate >= 2392000)
-					bump = 25000;
+					bump = (ONYX_OC_VOLT_BOOST >= 2) ? 43750 : 25000;
 				else if (rate >= 2288000)
-					bump = 12500;
+					bump = (ONYX_OC_VOLT_BOOST >= 2) ? 18750 : 12500;
 			} else if (vclk->margin_id == MARGIN_LIT) {
-				vmax = (ONYX_OC_VOLT_BOOST >= 2) ? 1262500 : 1250000;
+				vmax = 1250000;
 				if (rate >= 2002000)
-					bump = 37500;
+					bump = (ONYX_OC_VOLT_BOOST >= 2) ? 100000 : 37500;
 				else if (rate >= 1898000)
-					bump = 25000;
+					bump = (ONYX_OC_VOLT_BOOST >= 2) ? 50000 : 25000;
 				else if (rate >= 1794000)
-					bump = 12500;
+					bump = (ONYX_OC_VOLT_BOOST >= 2) ? 18750 : 12500;
 			}
 
 			if (bump && volt < vmax) {

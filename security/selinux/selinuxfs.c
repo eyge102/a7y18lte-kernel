@@ -170,9 +170,13 @@ static ssize_t sel_write_enforce(struct file *file, const char __user *buf,
 		goto out;
 
 // [ SEC_SELINUX_PORTING_COMMON
+	if (strstr(saved_command_line, "androidboot.selinux=permissive"))
+		new_value = 0;
 #ifdef CONFIG_ALWAYS_ENFORCE
 	// If build is user build and enforce option is set, selinux is always enforcing
-	new_value = 1;
+	// unless androidboot.selinux=permissive is explicitly passed on cmdline.
+	else
+		new_value = 1;
 	length = task_has_security(current, SECURITY__SETENFORCE);
 	audit_log(current->audit_context, GFP_KERNEL, AUDIT_MAC_STATUS,
                         "config_always_enforce - true; enforcing=%d old_enforcing=%d auid=%u ses=%u",

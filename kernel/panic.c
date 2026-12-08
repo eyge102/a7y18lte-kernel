@@ -177,7 +177,8 @@ void panic(const char *fmt, ...)
 #ifdef CONFIG_SEC_DUMP_SUMMARY
 	sec_debug_save_panic_info(buf, (unsigned long)__builtin_return_address(0));
 #endif
-	sysrq_sched_debug_show();
+	kmsg_dump(KMSG_DUMP_PANIC);
+	/* sysrq_sched_debug_show(); */
 	/*
 	 * If we have crashed and we have a crash kernel loaded let it handle
 	 * everything else.
@@ -202,7 +203,7 @@ void panic(const char *fmt, ...)
 	 */
 	atomic_notifier_call_chain(&panic_notifier_list, 0, buf);
 
-	kmsg_dump(KMSG_DUMP_PANIC);
+	/* kmsg_dump(KMSG_DUMP_PANIC); */
 
 	exynos_ss_post_panic();
 
